@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Excel Report Comparator</title>
+<style>
+    :root {
+        --bg: #f4f6fb;
+        --card: #ffffff;
+        --border: #e2e6ef;
+        --primary: #2756c2;
+        --primary-hover: #1f47a3;
+        --danger: #c0392b;
+        --success: #1f8a4c;
+        --muted: #6b7280;
+        --text: #1f2937;
+        --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 12px rgba(0,0,0,.04);
+    }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+    }
+    header {
+        background: linear-gradient(135deg, #2756c2, #4978d6);
+        color: white;
+        padding: 24px 32px;
+        box-shadow: var(--shadow);
+    }
+    header h1 { margin: 0; font-size: 22px; font-weight: 600; }
+    header p  { margin: 4px 0 0; opacity: .9; font-size: 14px; }
+    main {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 24px;
+    }
+    .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: var(--shadow);
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    .card h2 {
+        margin: 0 0 14px;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--primary);
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 16px; }
+    .col { flex: 1 1 0; min-width: 280px; }
+    label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin: 6px 0 4px;
+        color: var(--muted);
+    }
+    input[type=file], select, button {
+        font-family: inherit;
+        font-size: 14px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 10px;
+        background: white;
+        width: 100%;
+    }
+    input[type=file] { padding: 6px; }
+    select:disabled, input:disabled, button:disabled {
+        opacity: .55; cursor: not-allowed;
+    }
+    button {
+        cursor: pointer;
+        font-weight: 600;
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+        transition: background .15s;
+    }
+    button:hover:not(:disabled) { background: var(--primary-hover); }
+    button.secondary {
+        background: white; color: var(--text);
+        border-color: var(--border);
+    }
+    button.secondary:hover:not(:disabled) { background: #f0f3f9; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    .actions button { width: auto; padding: 9px 18px; }
+
+    .file-tag {
+        display: inline-block;
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 4px;
+    }
+
+    .banner {
+        padding: 14px 16px;
+        border-radius: 8px;
+        margin-bottom: 16px;
+        font-weight: 500;
+        display: none;
+    }
+    .banner.show { display: block; }
+    .banner.success {
+        background: #e8f7ef; color: var(--success);
+        border: 1px solid #b6e3c5;
+    }
+    .banner.error {
+        background: #fdecea; color: var(--danger);
+        border: 1px solid #f5b7b1;
+    }
+    .banner.warn {
+        background: #fff7e6; color: #a05a00;
+        border: 1px solid #f3d39a;
+    }
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+    .stat {
+        background: #f7f9fd;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+    }
+    .stat .label {
+        font-size: 11px; color: var(--muted);
+        text-transform: uppercase; letter-spacing: .04em;
+    }
+    .stat .value {
+        font-size: 18px; font-weight: 600;
+    }
+
+    .tabs {
+        display: flex; border-bottom: 1px solid var(--border);
+        margin-bottom: 12px;
+    }
+    .tab {
+        padding: 10px 16px;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--muted);
+    }
+    .tab.active {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+    }
+    .tab .count {
+        background: #eef2fb; color: var(--primary);
+        border-radius: 10px; padding: 1px 8px;
+        font-size: 12px; margin-left: 6px;
+    }
+
+    .table-wrap {
+        overflow: auto; max-height: 440px;
+        border: 1px solid var(--border); border-radius: 8px;
+    }
+    table {
+        width: 100%; border-collapse: collapse;
+        font-size: 13px; background: white;
+    }
+    th, td {
+        padding: 8px 10px; text-align: left;
+        border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    th {
+        background: #305496; color: white; position: sticky; top: 0;
+        font-weight: 600;
+    }
+    tbody tr:nth-child(even) { background: #fafbfd; }
+    tbody tr:hover { background: #eef2fb; }
+    .empty { padding: 18px; text-align: center; color: var(--muted); }
+    .truncated-note {
+        font-size: 12px; color: var(--muted);
+        padding: 8px 10px; border-top: 1px dashed var(--border);
+        background: #fafbfd;
+    }
+
+    .hidden { display: none !important; }
+
+    .spinner {
+        display: inline-block; width: 14px; height: 14px;
+        border: 2px solid rgba(255,255,255,.4); border-top-color: white;
+        border-radius: 50%; animation: spin .8s linear infinite;
+        vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer {
+        text-align: center; color: var(--muted);
+        font-size: 12px; padding: 16px;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Excel / CSV Report Comparator</h1>
+    <p>Upload two reports (Excel or CSV/TSV), pick a key column, and find every record-level difference.</p>
+</header>
+
+<main>
+
+<div id="banner" class="banner"></div>
+
+<!-- ============= STEP 1: file uploads ================================== -->
+<section class="card">
+    <h2>Step 1 — Upload your two report files</h2>
+    <div class="row">
+        <div class="col">
+            <label for="file_a">File A <span style="font-weight:400;color:var(--muted)">(.xlsx, .xls, .xlsm, .csv, .tsv)</span></label>
+            <input type="file" id="file_a" accept=".xlsx,.xls,.xlsm,.csv,.tsv,.txt" />
+            <div class="file-tag" id="file_a_tag">No file selected.</div>
+            <label for="sheet_a">Sheet</label>
+            <select id="sheet_a" disabled></select>
+        </div>
+        <div class="col">
+            <label for="file_b">File B <span style="font-weight:400;color:var(--muted)">(.xlsx, .xls, .xlsm, .csv, .tsv)</span></label>
+            <input type="file" id="file_b" accept=".xlsx,.xls,.xlsm,.csv,.tsv,.txt" />
+            <div class="file-tag" id="file_b_tag">No file selected.</div>
+            <label for="sheet_b">Sheet</label>
+            <select id="sheet_b" disabled></select>
+        </div>
+    </div>
+</section>
+
+<!-- ============= STEP 2: choose key column + compare =================== -->
+<section class="card">
+    <h2>Step 2 — Choose the key column &amp; compare <span style="font-weight:400;color:var(--muted);font-size:13px;">(optional)</span></h2>
+    <div class="row">
+        <div class="col">
+            <label for="key_column">
+                Key column
+                <span style="font-weight:400;color:var(--muted)">
+                    — leave on <em>"(none — match by row number)"</em> to compare row-by-row.
+                </span>
+            </label>
+            <select id="key_column" disabled></select>
+            <div class="file-tag" id="key_column_hint">
+                If selected, the column must be unique per row in both files.
+                Otherwise rows are matched by their position (row 1 in A vs. row 1 in B, etc.).
+            </div>
+        </div>
+    </div>
+    <div class="actions">
+        <button id="btn_compare" disabled>Compare</button>
+        <button id="btn_export" class="secondary" disabled>Export Mismatches (Excel)</button>
+        <button id="btn_clear" class="secondary">Clear</button>
+    </div>
+</section>
+
+<!-- ============= STEP 3: results ====================================== -->
+<section class="card hidden" id="results_card">
+    <h2 id="results_heading">Results</h2>
+
+    <div class="summary-grid" id="summary_grid"></div>
+
+    <div class="tabs">
+        <div class="tab active" data-pane="pane_diffs">
+            Cell Differences <span class="count" id="cnt_diffs">0</span>
+        </div>
+        <div class="tab" data-pane="pane_only_a">
+            Only in File A <span class="count" id="cnt_only_a">0</span>
+        </div>
+        <div class="tab" data-pane="pane_only_b">
+            Only in File B <span class="count" id="cnt_only_b">0</span>
+        </div>
+    </div>
+
+    <div id="pane_diffs"></div>
+    <div id="pane_only_a" class="hidden"></div>
+    <div id="pane_only_b" class="hidden"></div>
+</section>
+
+</main>
+
+<footer>Built with FastAPI · Vanilla JS · openpyxl</footer>
+
+<script>
+// --------------------------------------------------------------- state ----
+const state = {
+    token_a: null, token_b: null,
+    sheets_a: [], sheets_b: [],
+    columns_a: [], columns_b: [],
+    last_result: null,
+};
+
+const $ = (id) => document.getElementById(id);
+const fileA = $("file_a"), fileB = $("file_b");
+const sheetA = $("sheet_a"), sheetB = $("sheet_b");
+const keyCol = $("key_column");
+const btnCompare = $("btn_compare"), btnExport = $("btn_export"), btnClear = $("btn_clear");
+const banner = $("banner");
+
+// --------------------------------------------------------------- helpers --
+function showBanner(kind, msg) {
+    banner.className = "banner show " + kind;
+    banner.textContent = msg;
+}
+function hideBanner() {
+    banner.className = "banner";
+    banner.textContent = "";
+}
+function setOptions(select, items) {
+    select.innerHTML = "";
+    items.forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v; opt.textContent = v;
+        select.appendChild(opt);
+    });
+}
+function setBusy(btn, busy, label) {
+    if (busy) {
+        btn.dataset.label = btn.textContent;
+        btn.innerHTML = '<span class="spinner"></span>' + (label || "Working…");
+        btn.disabled = true;
+    } else {
+        btn.textContent = btn.dataset.label || label || "Done";
+        // Caller will re-enable as appropriate.
+    }
+}
+function _formatDetail(detail, fallback) {
+    // FastAPI returns 422 errors as an *array* of {loc, msg, type} objects;
+    // for our app's hand-written 4xx errors it's a plain string. Handle both.
+    if (!detail) return fallback;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+        return detail.map(e => {
+            const where = Array.isArray(e.loc) ? e.loc.join(" → ") : "";
+            return where ? `${where}: ${e.msg}` : (e.msg || JSON.stringify(e));
+        }).join("; ");
+    }
+    try { return JSON.stringify(detail); } catch { return fallback; }
+}
+
+async function postForm(url, formData) {
+    const res = await fetch(url, { method: "POST", body: formData });
+    if (!res.ok) {
+        let detail = res.statusText;
+        try {
+            const body = await res.json();
+            detail = _formatDetail(body.detail, res.statusText);
+        } catch {}
+        throw new Error(`HTTP ${res.status}: ${detail}`);
+    }
+    return res.json();
+}
+
+// --------------------------------------------------------- file uploads --
+async function uploadFile(side, fileInput) {
+    const file = fileInput.files[0];
+    if (!file) return;
+    hideBanner();
+    const fd = new FormData();
+    fd.append("file", file);
+    try {
+        const data = await postForm("/api/upload", fd);
+        state["token_" + side] = data.token;
+        state["sheets_" + side] = data.sheets;
+        $("file_" + side + "_tag").textContent =
+            data.filename + " · " + data.sheets.length + " sheet(s)";
+        const sel = side === "a" ? sheetA : sheetB;
+        setOptions(sel, data.sheets);
+        sel.disabled = false;
+        await loadColumns(side);
+    } catch (err) {
+        showBanner("error", "Upload failed: " + err.message);
+    }
+}
+
+async function loadColumns(side) {
+    const token = state["token_" + side];
+    const sheet = (side === "a" ? sheetA : sheetB).value;
+    if (!token || !sheet) return;
+    const fd = new FormData();
+    fd.append("token", token); fd.append("sheet", sheet);
+    try {
+        const data = await postForm("/api/columns", fd);
+        state["columns_" + side] = data.columns;
+        refreshKeyColumn();
+    } catch (err) {
+        showBanner("error", "Could not read sheet: " + err.message);
+    }
+}
+
+// Sentinel value used inside the <select> to mean "no key column chosen".
+// We send an empty string to the server in that case.
+const NO_KEY_VALUE = "__no_key__";
+
+function refreshKeyColumn() {
+    const a = state.columns_a, b = state.columns_b;
+    keyCol.innerHTML = "";
+
+    // Always present the "match by row number" option first.
+    const noOpt = document.createElement("option");
+    noOpt.value = NO_KEY_VALUE;
+    noOpt.textContent = "(none — match by row number)";
+    keyCol.appendChild(noOpt);
+
+    if (!a.length || !b.length) {
+        // We don't know columns yet; only the row-number option is available.
+        keyCol.disabled = false;
+        btnCompare.disabled = true;
+        return;
+    }
+
+    const common = a.filter(c => b.includes(c));
+    if (common.length) {
+        common.forEach(c => {
+            const opt = document.createElement("option");
+            opt.value = c; opt.textContent = c;
+            keyCol.appendChild(opt);
+        });
+        hideBanner();
+    } else {
+        // No common columns — that's fine, they can still compare by row #.
+        showBanner("warn",
+            "These two sheets have no columns in common. " +
+            "You can still compare them row-by-row using the default option.");
+    }
+    keyCol.disabled = false;
+    btnCompare.disabled = false;
+}
+
+// ------------------------------------------------------------- compare ---
+async function runCompare() {
+    if (!state.token_a || !state.token_b) return;
+    hideBanner();
+    setBusy(btnCompare, true, "Comparing…");
+    btnExport.disabled = true;
+    try {
+        const fd = new FormData();
+        fd.append("token_a", state.token_a);
+        fd.append("token_b", state.token_b);
+        fd.append("sheet_a", sheetA.value);
+        fd.append("sheet_b", sheetB.value);
+        fd.append("key_column",
+            keyCol.value === NO_KEY_VALUE ? "" : keyCol.value);
+        const data = await postForm("/api/compare", fd);
+        state.last_result = data;
+        renderResult(data);
+    } catch (err) {
+        showBanner("error", err.message);
+    } finally {
+        setBusy(btnCompare, false, "Compare");
+        btnCompare.disabled = false;
+    }
+}
+
+function renderResult(data) {
+    $("results_card").classList.remove("hidden");
+    const s = data.summary;
+    $("summary_grid").innerHTML = `
+        <div class="stat"><div class="label">Result</div>
+            <div class="value" style="color:${data.is_match ? "var(--success)" : "var(--danger)"}">
+                ${data.is_match ? "MATCH" : "MISMATCH"}</div></div>
+        <div class="stat"><div class="label">Rows in A</div><div class="value">${s.rows_a}</div></div>
+        <div class="stat"><div class="label">Rows in B</div><div class="value">${s.rows_b}</div></div>
+        <div class="stat"><div class="label">Cell diffs</div><div class="value">${s.cell_diffs}</div></div>
+        <div class="stat"><div class="label">Only in A</div><div class="value">${s.only_in_a}</div></div>
+        <div class="stat"><div class="label">Only in B</div><div class="value">${s.only_in_b}</div></div>
+        <div class="stat"><div class="label">Total mismatches</div>
+            <div class="value">${s.total_mismatches}</div></div>
+    `;
+    $("cnt_diffs").textContent = s.cell_diffs;
+    $("cnt_only_a").textContent = s.only_in_a;
+    $("cnt_only_b").textContent = s.only_in_b;
+
+    $("pane_diffs").innerHTML = renderTable(data.cell_diffs);
+    $("pane_only_a").innerHTML = renderTable(data.only_in_a);
+    $("pane_only_b").innerHTML = renderTable(data.only_in_b);
+
+    if (data.is_match) {
+        showBanner("success",
+            "✅ All records match! Both reports contain identical data.");
+        btnExport.disabled = true;
+    } else {
+        showBanner("warn",
+            `Found ${s.total_mismatches} mismatch(es). Review the tabs below or export an Excel report.`);
+        btnExport.disabled = false;
+    }
+}
+
+function renderTable(t) {
+    if (!t || !t.rows.length) {
+        return `<div class="empty">No records to show.</div>`;
+    }
+    const head = "<tr>" + t.columns.map(c => `<th>${escapeHtml(c)}</th>`).join("") + "</tr>";
+    const body = t.rows.map(r =>
+        "<tr>" + r.map(v => `<td>${escapeHtml(v)}</td>`).join("") + "</tr>"
+    ).join("");
+    let note = "";
+    if (t.truncated) {
+        note = `<div class="truncated-note">Showing first ${t.rows.length} of ${t.total} rows. Export to Excel to see all.</div>`;
+    }
+    return `<div class="table-wrap"><table><thead>${head}</thead><tbody>${body}</tbody></table>${note}</div>`;
+}
+
+function escapeHtml(s) {
+    return String(s ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+// ------------------------------------------------------------- export ----
+async function runExport() {
+    if (!state.token_a || !state.token_b) return;
+    setBusy(btnExport, true, "Building report…");
+    try {
+        const fd = new FormData();
+        fd.append("token_a", state.token_a);
+        fd.append("token_b", state.token_b);
+        fd.append("sheet_a", sheetA.value);
+        fd.append("sheet_b", sheetB.value);
+        fd.append("key_column",
+            keyCol.value === NO_KEY_VALUE ? "" : keyCol.value);
+
+        const res = await fetch("/api/export", { method: "POST", body: fd });
+        if (!res.ok) {
+            let detail = res.statusText;
+            try { detail = (await res.json()).detail || detail; } catch {}
+            throw new Error(detail);
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "comparison_report.xlsx";
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+        showBanner("success", "Report downloaded.");
+    } catch (err) {
+        showBanner("error", "Export failed: " + err.message);
+    } finally {
+        setBusy(btnExport, false, "Export Mismatches (Excel)");
+        btnExport.disabled = false;
+    }
+}
+
+// ------------------------------------------------------------- clear -----
+async function clearAll() {
+    for (const t of ["token_a", "token_b"]) {
+        if (state[t]) {
+            const fd = new FormData(); fd.append("token", state[t]);
+            try { await fetch("/api/cleanup", { method: "POST", body: fd }); }
+            catch {}
+        }
+    }
+    state.token_a = state.token_b = null;
+    state.sheets_a = state.sheets_b = [];
+    state.columns_a = state.columns_b = [];
+    state.last_result = null;
+
+    fileA.value = ""; fileB.value = "";
+    $("file_a_tag").textContent = "No file selected.";
+    $("file_b_tag").textContent = "No file selected.";
+    sheetA.innerHTML = ""; sheetA.disabled = true;
+    sheetB.innerHTML = ""; sheetB.disabled = true;
+    keyCol.innerHTML = ""; keyCol.disabled = true;
+    btnCompare.disabled = true; btnExport.disabled = true;
+    $("results_card").classList.add("hidden");
+    hideBanner();
+}
+
+// --------------------------------------------------------------- tabs ----
+document.querySelectorAll(".tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        ["pane_diffs", "pane_only_a", "pane_only_b"].forEach(id =>
+            $(id).classList.add("hidden"));
+        $(tab.dataset.pane).classList.remove("hidden");
+    });
+});
+
+// ------------------------------------------------------------- bindings -
+fileA.addEventListener("change", () => uploadFile("a", fileA));
+fileB.addEventListener("change", () => uploadFile("b", fileB));
+sheetA.addEventListener("change", () => loadColumns("a"));
+sheetB.addEventListener("change", () => loadColumns("b"));
+btnCompare.addEventListener("click", runCompare);
+btnExport.addEventListener("click", runExport);
+btnClear.addEventListener("click", clearAll);
+</script>
+
+</body>
+</html>

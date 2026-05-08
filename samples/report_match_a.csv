@@ -1,0 +1,6 @@
+InvoiceNo,Customer,Amount,Status
+INV-001,Acme Corp,1200.0,Paid
+INV-002,Globex Inc.,850.5,Pending
+INV-003,Initech,420.0,Paid
+INV-004,Umbrella Co.,2300.75,Overdue
+INV-005,Hooli,175.0,Paid
